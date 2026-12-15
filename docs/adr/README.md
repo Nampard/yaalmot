@@ -16,6 +16,7 @@
 | 0010 | [Windows 실행용 ZIP을 GitHub Releases로 배포](0010-windows-releases.md) | 채택 |
 | 0011 | [릴리스를 고정하고 투구 동작을 분리](0011-pitching-motion.md) | 채택 |
 | 0012 | [Windows에서 시작할 때 정식 릴리즈 확인과 동의 후 설치](0012-windows-update.md) | 채택 |
-| 0013 | [손목 모드에서 허리 옆에 존을 맞추고 고정](0013-wrist-zone.md) | 채택 |
+| 0013 | [손목 모드에서 허리 옆에 존을 맞추고 고정](0013-wrist-zone.md) | [기본 중심 위치 일부 대체](0014-wrist-midpoint.md) |
+| 0014 | [손목 모드의 존 중심을 몸통 가운데와 허리 옆의 중간에 배치](0014-wrist-midpoint.md) | 채택 |
 
 새 결정은 [양식](template.md)과 [작업 원칙](../../AGENTS.md)에 따라 추가한다.

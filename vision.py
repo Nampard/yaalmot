@@ -75,7 +75,7 @@ WRIST_HEIGHT = 0.80
 CONTACT_ADJUST = 0.08
 
 
-def wrist_anchor(joints, hips, torso, frame_height, left_handed):
+def waist_center(joints, hips, torso, frame_height, left_handed):
     # The preview is mirrored. A right-handed batter stands left of the plate.
     side = -1 if left_handed else 1
     knees = joints[13:15]
@@ -87,7 +87,7 @@ def wrist_anchor(joints, hips, torso, frame_height, left_handed):
             thigh = distance
     # Keep the centre just above the hips even when a crouch shortens the thigh.
     cy = hips[1] - 0.36 * torso + 0.2 * thigh
-    return np.array([hips[0] + side * 0.66 * torso, cy, torso])
+    return np.array([hips[0] + side * 0.66 * torso, cy])
 
 
 def contact_zone(zone, samples):
@@ -104,16 +104,24 @@ def contact_zone(zone, samples):
 class Tracker:
     def __init__(self):
         self.anchor = None
+        self.anchor_mode = None
         self.axis = None
         self.previous = None
 
     def track_anchor(self, joints, shoulders, hips, torso, frame_height, left_handed, marker):
-        anchor = (
-            np.array([*(shoulders * 0.55 + hips * 0.45), torso])
-            if marker
-            else wrist_anchor(joints, hips, torso, frame_height, left_handed)
-        )
-        if self.anchor is None or np.linalg.norm(anchor - self.anchor) > 0.45 * torso:
+        center = shoulders * 0.55 + hips * 0.45
+        if not marker:
+            waist = waist_center(joints, hips, torso, frame_height, left_handed)
+            center = (center + waist) / 2
+        anchor = np.array([*center, torso])
+        # Switching modes can now move less than the usual smoothing threshold.
+        mode = (marker, left_handed)
+        if (
+            self.anchor is None
+            or self.anchor_mode != mode
+            or np.linalg.norm(anchor - self.anchor) > 0.45 * torso
+        ):
+            self.anchor_mode = mode
             self.anchor = anchor
             self.axis = None
         else:

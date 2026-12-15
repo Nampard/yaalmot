@@ -76,8 +76,8 @@ def test_camera_to_contact(marker):
     a.stage = "setup"
     a.marker = marker
     j = pose()
-    # The held contact point is slightly inside and below the estimated waist target.
-    cx, cy = (320, 230) if marker else (459, 314)
+    # The held contact point is slightly inside and below the midpoint target.
+    cx, cy = (320, 230) if marker else (387, 275)
 
     def send(t, x):
         im = np.zeros((480, 640, 3), np.uint8)
@@ -254,9 +254,9 @@ def test_wrist_zone_and_low_inside_swing(left_handed):
     initial = tracker.read(frame, j, 0, False, left_handed=left_handed)
     x, y, w, h = initial.zone
     side = -1 if left_handed else 1
-    assert (x + w / 2 - 320) * side == pytest.approx(0.66 * 220)
-    assert 290 < y + h / 2 < 351
-    assert x + w < 320 if left_handed else x > 320
+    assert (x + w / 2 - 320) * side == pytest.approx(0.33 * 220)
+    assert y + h / 2 == pytest.approx((230 + 307) / 2)
+    assert (w, h) == pytest.approx((0.86 * 220, 0.80 * 220))
     assert tracker.read(frame, None, 1, False, locked_zone=initial.zone).zone == initial.zone
 
     # Weight transfer and a different torso height must not move the plate.
@@ -265,10 +265,10 @@ def test_wrist_zone_and_low_inside_swing(left_handed):
     g = Round(left_handed=left_handed)
     g.pitch(2)
     g.target = (720 if left_handed else 560, 550)
-    # Cross the low inside corner just outside the original hip line.
+    # Cross the low inside corner with the new plate centre.
     for i in (-1, 1):
-        j[9:11, 0] = 320 + side * (85 + i * 32) + np.array([-8, 8])
-        j[9:11, 1] = 361
+        j[9:11, 0] = 320 + side * (13 + i * 32) + np.array([-8, 8])
+        j[9:11, 1] = 322
         t = g.arrival + i * 0.04
         reading = tracker.read(
             frame, j, t, False, left_handed=left_handed, locked_zone=initial.zone
@@ -276,6 +276,22 @@ def test_wrist_zone_and_low_inside_swing(left_handed):
         assert reading.zone == initial.zone
         g.sample(reading.point, t)
     assert g.result.name == "홈런"
+
+
+@pytest.mark.parametrize("left_handed", [False, True])
+def test_wrist_midpoint_with_lean_and_visible_knees(left_handed):
+    frame = np.zeros((480, 640, 3), np.uint8)
+    j = pose()
+    j[5:7, 0] += 40
+    j[13:15] = [[270, 461, 1], [370, 465, 1]]
+    body = np.array([342, 230])
+    waist = np.array([320 + (-1 if left_handed else 1) * 0.66 * 220, 351 - 0.36 * 220 + 0.2 * 112])
+    tracker = Tracker()
+    for marker in (False, True, False):
+        r = tracker.read(frame, j, 1, marker, left_handed=left_handed)
+        x, y, w, h = r.zone
+        expected = body if marker else (body + waist) / 2
+        assert (x + w / 2, y + h / 2) == pytest.approx(expected)
 
 
 def test_wrist_knee_visibility_and_contact_adjustment():
@@ -289,7 +305,7 @@ def test_wrist_knee_visibility_and_contact_adjustment():
     assert Tracker().read(frame, j, 0, False).zone == baseline
     assert contact_zone(baseline, [(0, 0)]) == baseline
     x, y, w, h = baseline
-    assert contact_zone(baseline, [(495, 270), (500, 260), (320, 440)]) == pytest.approx(
+    assert contact_zone(baseline, [(420, 240), (425, 230), (320, 440)]) == pytest.approx(
         (x + 0.08 * w, y - 0.08 * h, w, h)
     )
 
@@ -301,7 +317,7 @@ def test_setup_switch_side_and_manual_lock():
     a = App()
     a.cam = SimpleNamespace(results=deque(), error="", left_handed=False, locked_zone=None)
     a.stage = "setup"
-    j[9:11, :2] += (145, 77)
+    j[9:11, :2] += (73, 39)
     old = tracker.read(frame, j, 1, False)
     a.cam.results.append(old)
     a.update(1)
@@ -312,7 +328,7 @@ def test_setup_switch_side_and_manual_lock():
     a.update(1.15)
     assert not a.ready(1.15)
     new = tracker.read(frame, j, 1.2, False, left_handed=a.cam.left_handed)
-    assert new.zone[0] < 320 < old.zone[0]
+    assert new.zone[0] + new.zone[2] / 2 < 320 < old.zone[0] + old.zone[2] / 2
     a.cam.results.append(new)
     a.update(1.2)
     a.event(pg.event.Event(pg.KEYDOWN, key=pg.K_SPACE), 1.25)
@@ -324,6 +340,6 @@ def test_setup_switch_side_and_manual_lock():
 
 def test_clipped_wrist_zone_blocks_setup():
     j = pose()
-    j[:, 0] += 120
+    j[:, 0] += 160
     r = Tracker().read(np.zeros((480, 640, 3), np.uint8), j, 0, False)
     assert r.point is None and "왼쪽" in r.status

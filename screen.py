@@ -270,7 +270,7 @@ class Screen:
             side = "오른쪽" if app.game.left_handed else "왼쪽"
             tips = [
                 f"화면 {side}에 어깨와 골반이 보이게 서세요.",
-                "두 손을 모아 허리 옆 노란 원을 겨냥하세요.",
+                "두 손을 모아 몸통 옆 노란 원을 겨냥하세요.",
                 "민트색 점을 2초 맞추면 존이 고정됩니다.",
             ]
         for i, line in enumerate(tips):
