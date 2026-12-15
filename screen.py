@@ -97,6 +97,8 @@ def preview(s, r, area, zone):
     box = pg.Rect(0, 0, w, h).fit(area)
     frame = pg.image.frombuffer(r.frame, (w, h), "BGR")
     s.blit(pg.transform.scale(frame, box.size), box)
+    previous_clip = s.get_clip()
+    s.set_clip(box)
 
     def pos(x, y):
         return round(box.x + x * box.w / w), round(box.y + y * box.h / h)
@@ -121,6 +123,7 @@ def preview(s, r, area, zone):
         pg.draw.circle(s, INK, spot, radius + 1, 3)
         pg.draw.circle(s, MINT, spot, radius, 2)
         pg.draw.circle(s, MINT, spot, 3)
+    s.set_clip(previous_clip)
 
 
 def timing(s, dt):
@@ -252,19 +255,24 @@ class Screen:
         if not app.reading:
             text(s, app.status(now), 384, 380, 22, MUTED)
         else:
-            panel(s, (151, 515, 466, 42), INK, BLUE, 2)
-            text(s, app.status(now), 384, 536, 19, MINT if ok else GOLD)
+            text(s, app.status(now), 384, 594, 19, MINT if ok else GOLD, limit=500)
         progress = app.hold_fraction(now)
         if progress:
-            pg.draw.rect(s, GOLD, (151, 555, int(466 * progress), 5))
+            pg.draw.rect(s, GOLD, (132, 611, int(area.w * progress), 5))
         text(s, "분홍 테이프 모드" if app.marker else "손목 모드", 707, 219, 30, MINT, "left")
-        tips = [
-            "캠에 어깨부터 골반까지 보이게 서세요.",
-            "부드러운 연습용 배트 끝에 분홍 테이프를 감으세요."
-            if app.marker
-            else "두 손을 모으면 가상 배트의 타점이 표시됩니다.",
-            "민트색 스위트 스팟을 노란 원에 2초 맞추세요.",
-        ]
+        if app.marker:
+            tips = [
+                "캠에 어깨부터 골반까지 보이게 서세요.",
+                "부드러운 연습용 배트 끝에 분홍 테이프를 감으세요.",
+                "민트색 스위트 스팟을 노란 원에 2초 맞추세요.",
+            ]
+        else:
+            side = "오른쪽" if app.game.left_handed else "왼쪽"
+            tips = [
+                f"화면 {side}에 어깨와 골반이 보이게 서세요.",
+                "두 손을 모아 허리 옆 노란 원을 겨냥하세요.",
+                "민트색 점을 2초 맞추면 존이 고정됩니다.",
+            ]
         for i, line in enumerate(tips):
             text(s, line, 707, 272 + i * 34, 20, CREAM, "left", False, limit=444)
         text(
