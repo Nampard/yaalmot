@@ -141,6 +141,7 @@ python3.12 -m venv .venv
 |---|---|
 | 웹캠에서 타점을 어떻게 찾나요? | [vision.py](vision.py) · [기기 내 관절 추적](docs/adr/0002-local-pose.md) |
 | 스윙 한 번을 어떻게 판정하나요? | [batting.py](batting.py) · [10구 진행](docs/adr/0004-round.md) · [스위트 스팟](docs/adr/0008-sweet-spot.md) |
+| 투수가 공을 던지는 동작은 어떻게 만들었나요? | [투구폼 확대 보기](docs/pitcher.gif) · [pitcher.py](pitcher.py) · [릴리스와 동작 분리](docs/adr/0011-pitching-motion.md) |
 | 픽셀 구장과 한글 로고는 어떻게 그렸나요? | [stadium.py](stadium.py) · [title_art.py](title_art.py) · [screen.py](screen.py) |
 | 입력과 경기 흐름은 어디서 관리하나요? | [game.py](game.py) · [테스트](tests/test_game.py) |
 

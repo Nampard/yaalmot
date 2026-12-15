@@ -81,6 +81,7 @@ with ZipFile(out) as z:
         "play.bat",
         "game.py",
         "title_art.py",
+        "pitcher.py",
         "docs/adr/README.md",
         "assets/pose.onnx",
         "runtime/python.exe",

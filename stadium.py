@@ -175,18 +175,12 @@ def park():
     return s
 
 
-def player(s, x, y, scale, phase=-1):
-    # Articulated pitcher. Phase 0 is ball release.
+def fielder(s, x, y, scale):
+    """Static fielders, drawn once when the park is built."""
     body = pg.Surface((80, 80), pg.SRCALPHA)
     navy, blue, light, skin, glove = "#181736", "#2346a5", "#d3ecff", "#ffad77", "#b85133"
-    q = max(0, min(1, (phase + 0.8) / 0.5))
-    w = max(0, min(1, (phase + 0.32) / 0.32))
-    f = max(0, min(1, phase / 0.23))
-    settle = 1 - max(0, min(1, (phase - 0.26) / 0.45))
-    lift = q * (1 - w)
-    stride = w * settle
-    cx, cy = 40 + int(5 * stride), 48 + int(3 * stride)
-    neck = cx + int(f * settle * 6), cy - 16
+    cx, cy = 40, 48
+    neck = 40, 32
 
     def limb(a, b, c, color, width):
         pg.draw.lines(body, navy, False, [a, b, c], width + 2)
@@ -200,35 +194,27 @@ def player(s, x, y, scale, phase=-1):
         box(navy, u - 4, v - 2, 11, 5)
         box(RED, u + 1, v, 5, 1)
 
-    foot = 34 - int(9 * stride), 69 - int(14 * f * settle)
+    foot = 34, 69
     limb((cx - 3, cy), (34, 59), foot, light, 6)
     shoe(*foot)
-    foot = 47 + int(9 * stride), 69 - int(16 * lift)
-    limb((cx + 3, cy), (49, 58 - int(15 * lift)), foot, CREAM, 6)
+    foot = 47, 69
+    limb((cx + 3, cy), (49, 58), foot, CREAM, 6)
     shoe(*foot)
     limb((cx, cy), (cx, cy - 7), neck, CREAM, 13)
     box(blue, cx - 6, cy - 4, 13, 3)
     box("#769cc6", cx - 6, cy - 13, 3, 9)
     box(RED, cx + 1, cy - 11, 4, 5)
     hx, hy = neck
-    glove_x, glove_y = hx + 3 + int(12 * lift), hy + 6 + int(6 * stride)
+    glove_x, glove_y = hx + 3, hy + 6
     limb((hx + 4, hy + 2), (hx + 9, hy + 8), (glove_x, glove_y), blue, 4)
     box(navy, glove_x - 5, glove_y - 5, 11, 10)
     box(glove, glove_x - 4, glove_y - 4, 9, 8)
     box("#f5954c", glove_x - 3, glove_y - 4, 6, 2)
-    pull = (q - w) * settle
-    overhand = stride * (1 - f)
-    reach_x = 40 + RELEASE[0] - MOUND[0]
-    reach_y = 72 + RELEASE[1] - MOUND[1]
-    arm = (
-        round((hx - 3) * (1 - overhand) + reach_x * overhand - 18 * pull + 7 * f * settle),
-        round((hy + 6) * (1 - overhand) + reach_y * overhand - 11 * pull + 7 * f * settle),
-    )
-    elbow = hx - 10 - int(6 * pull), hy + 7 - int(10 * stride + 9 * overhand)
+    arm = hx - 3, hy + 6
+    elbow = hx - 10, hy + 7
     limb((hx - 5, hy + 2), elbow, arm, blue, 4)
     box(skin, arm[0] - 2, arm[1] - 2, 5, 4)
-    if phase < 0:
-        pg.draw.circle(body, CREAM, arm, 2)
+    pg.draw.circle(body, CREAM, arm, 2)
     box(navy, hx - 7, hy - 13, 15, 14)
     box(skin, hx - 6, hy - 10, 13, 9)
     box("#dc6a4c", hx - 6, hy - 9, 3, 8)

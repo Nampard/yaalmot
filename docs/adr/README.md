@@ -14,5 +14,6 @@
 | 0008 | [스위트 스팟과 배럴 두께](0008-sweet-spot.md) | 채택 |
 | 0009 | [한글 게임명과 첫 화면](0009-title.md) | 채택 |
 | 0010 | [Windows 실행용 ZIP을 GitHub Releases로 배포](0010-windows-releases.md) | 채택 |
+| 0011 | [릴리스를 고정하고 투구 동작을 분리](0011-pitching-motion.md) | 채택 |
 
 새 결정은 [양식](template.md)과 [작업 원칙](../../AGENTS.md)에 따라 추가한다.

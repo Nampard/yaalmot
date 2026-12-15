@@ -8,7 +8,8 @@ from pathlib import Path
 import pygame as pg
 
 from batting import BALL_RADIUS, BARREL_RADIUS, CENTER, COUNT, TRACKING_SIZE
-from stadium import CREAM, GOLD, INK, MINT, MOUND, RED, RELEASE, ball, park, player
+from pitcher import draw_pitcher
+from stadium import CREAM, GOLD, INK, MINT, RED, RELEASE, ball, fielder, park
 from title_art import embellish, logo
 
 WHITE = "#ffffff"
@@ -185,14 +186,14 @@ class Screen:
         self.surface = pg.Surface((1280, 720))
         self.park = park()
         for x, y in [(96, 201), (539, 201), (224, 169), (421, 169)]:
-            player(self.park, x, y, 0.42)
+            fielder(self.park, x, y, 0.42)
         self.title = logo()
 
     def render(self, app, now):
         s, g = self.surface, app.game
         field = self.park.copy()
         phase = now - g.release if app.stage == "play" and g.started is not None else -1
-        player(field, *MOUND, 1, phase)
+        draw_pitcher(field, phase)
         for x, y in [(120, 36), (254, 82), (498, 43), (556, 88), (67, 65), (365, 21)]:
             k = int(2 + 2 * sin(now * 3 + x))
             pg.draw.line(field, CREAM, (x - k, y), (x + k, y))
