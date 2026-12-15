@@ -70,63 +70,11 @@ class Reading:
     tip: tuple | None = None
 
 
-WRIST_WIDTH = 0.86
-WRIST_HEIGHT = 0.80
-CONTACT_ADJUST = 0.08
-
-
-def waist_center(joints, hips, torso, frame_height, left_handed):
-    # The preview is mirrored. A right-handed batter stands left of the plate.
-    side = -1 if left_handed else 1
-    knees = joints[13:15]
-    visible = knees[(knees[:, 2] >= 0.4) & (knees[:, 1] < frame_height)]
-    thigh = 0.8 * torso
-    if len(visible):
-        distance = visible[:, 1].mean() - hips[1]
-        if 0.45 * torso <= distance <= 1.25 * torso:
-            thigh = distance
-    # Keep the centre just above the hips even when a crouch shortens the thigh.
-    cy = hips[1] - 0.36 * torso + 0.2 * thigh
-    return np.array([hips[0] + side * 0.66 * torso, cy])
-
-
-def contact_zone(zone, samples):
-    """Fine-tune the plate from a held contact pose, never from the swing itself."""
-    x, y, width, height = zone
-    if len(samples) < 3:
-        return zone
-    centre = np.array([x + width / 2, y + height / 2])
-    limit = np.array([width, height]) * CONTACT_ADJUST
-    dx, dy = np.clip(np.median(samples, axis=0) - centre, -limit, limit)
-    return x + dx, y + dy, width, height
-
-
 class Tracker:
     def __init__(self):
         self.anchor = None
-        self.anchor_mode = None
         self.axis = None
         self.previous = None
-
-    def track_anchor(self, joints, shoulders, hips, torso, frame_height, left_handed, marker):
-        center = shoulders * 0.55 + hips * 0.45
-        if not marker:
-            waist = waist_center(joints, hips, torso, frame_height, left_handed)
-            center = (center + waist) / 2
-        anchor = np.array([*center, torso])
-        # Switching modes can now move less than the usual smoothing threshold.
-        mode = (marker, left_handed)
-        if (
-            self.anchor is None
-            or self.anchor_mode != mode
-            or np.linalg.norm(anchor - self.anchor) > 0.45 * torso
-        ):
-            self.anchor_mode = mode
-            self.anchor = anchor
-            self.axis = None
-        else:
-            self.anchor += 0.16 * (anchor - self.anchor)
-        return self.anchor
 
     def virtual_tip(self, joints, grip, length, stamp):
         # An arm is only a weak proxy for a bat pointing towards the camera.
@@ -141,19 +89,8 @@ class Tracker:
         self.axis, self.previous = axis, stamp
         return grip + length * axis
 
-    def read(
-        self,
-        frame,
-        joints,
-        stamp,
-        marker,
-        reach_cm=DEFAULT_REACH_CM,
-        left_handed=False,
-        locked_zone=None,
-    ):
+    def read(self, frame, joints, stamp, marker, reach_cm=DEFAULT_REACH_CM):
         r = Reading(stamp, frame)
-        if not marker:
-            r.zone = locked_zone
         if joints is None:
             self.anchor = None
             self.axis = None
@@ -167,26 +104,15 @@ class Tracker:
         if torso < frame.shape[0] * 0.155:
             r.status = "카메라에 조금 더 가까이 오세요"
             return r
-        if r.zone is None:
-            cx, cy, length = self.track_anchor(
-                joints, shoulders, hips, torso, frame.shape[0], left_handed, marker
-            )
-            width = length * (1.65 if marker else WRIST_WIDTH)
-            height = length * (0.96 if marker else WRIST_HEIGHT)
-            r.zone = (cx - width / 2, cy - height / 2, width, height)
-            if not marker:
-                # Leave room for the fine adjustment at the end of setup.
-                margin = 0.5 + CONTACT_ADJUST
-                if min(cx, frame.shape[1] - cx) < margin * width:
-                    r.status = "화면 오른쪽에 서세요" if left_handed else "화면 왼쪽에 서세요"
-                    return r
-                if min(cy, frame.shape[0] - cy) < margin * height:
-                    r.status = "허리 아래까지 보이도록 조금 뒤로 가세요"
-                    return r
+        anchor = np.array([*(shoulders * 0.55 + hips * 0.45), torso])
+        if self.anchor is None or np.linalg.norm(anchor - self.anchor) > 0.45 * torso:
+            self.anchor = anchor
+            self.axis = None
         else:
-            x, y, width, height = r.zone
-            cx, cy = x + width / 2, y + height / 2
-            length = width / WRIST_WIDTH
+            self.anchor += 0.16 * (anchor - self.anchor)
+        cx, cy, length = self.anchor
+        width, height = length * (1.65 if marker else 1.16), length * 0.96
+        r.zone = (cx - width / 2, cy - height / 2, width, height)
         wrists = joints[9:11]
         hands = wrists[wrists[:, 2] >= 0.32, :2]
         if not len(hands) or (
@@ -217,11 +143,9 @@ class Tracker:
 
 
 class Camera:
-    def __init__(self, index, marker=False, reach_cm=DEFAULT_REACH_CM, left_handed=False):
+    def __init__(self, index, marker=False, reach_cm=DEFAULT_REACH_CM):
         self.index, self.marker = index, marker
         self.reach_cm = reach_cm
-        self.left_handed = left_handed
-        self.locked_zone = None
         self.error = ""
         self.stop = threading.Event()
         self.frames = deque(maxlen=1)
@@ -278,16 +202,7 @@ class Camera:
                     self.stop.wait(0.003)
                     continue
                 stamp, frame = self.frames.popleft()
-                joints = model.detect(frame)
-                r = tracker.read(
-                    frame,
-                    joints,
-                    stamp,
-                    self.marker,
-                    self.reach_cm,
-                    self.left_handed,
-                    self.locked_zone,
-                )
+                r = tracker.read(frame, model.detect(frame), stamp, self.marker, self.reach_cm)
                 if last is not None:
                     inst = 1 / max(0.001, stamp - last)
                     fps = 0.8 * fps + 0.2 * inst if fps else inst

@@ -5,7 +5,6 @@ import os
 os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
 
 import time
-from collections import deque
 
 import numpy as np
 import pygame as pg
@@ -56,8 +55,6 @@ class App:
         self.delay = 50
         self.last_valid = -100
         self.hold = None
-        self.contact_samples = deque(maxlen=15)
-        self.accept_after = 0
         self.sounds = make_sounds()
         self.sound = bool(self.sounds)
 
@@ -70,16 +67,9 @@ class App:
             self.cam.close()
         self.cam = None
         self.cam_error = ""
-        self.reset_tracking()
-
-    def reset_tracking(self, now=0):
-        self.accept_after = now
         self.reading = None
         self.last_valid = -100
         self.hold = None
-        self.contact_samples.clear()
-        if self.cam:
-            self.cam.results.clear()
 
     def setup(self):
         self.close_cam()
@@ -89,11 +79,9 @@ class App:
         except (ImportError, OSError):
             self.cam_error = "캠 모듈 로드 실패 · Esc 후 마우스 연습 가능"
             return
-        self.cam = Camera(self.index, self.marker, self.reach_cm, self.game.left_handed)
+        self.cam = Camera(self.index, self.marker, self.reach_cm)
 
     def ready(self, now):
-        if self.stage == "setup" and not self.marker and not (self.reading and self.reading.point):
-            return False
         return bool(self.cam and not self.cam.error and now - self.last_valid < 0.75)
 
     def hold_fraction(self, now):
@@ -118,12 +106,6 @@ class App:
         self.sounded = None
 
     def start(self, now):
-        if self.cam and not self.marker:
-            from vision import contact_zone
-
-            self.cam.locked_zone = contact_zone(self.reading.zone, self.contact_samples)
-            self.accept_after = now
-            self.contact_samples.clear()
         self.game = Round(left_handed=self.game.left_handed)
         self.stage = "play"
         self.pitch(now)
@@ -166,9 +148,7 @@ class App:
             self.sound = bool(self.sounds) and not self.sound
         elif key == pg.K_b and self.stage in ("menu", "setup"):
             self.game.left_handed = not self.game.left_handed
-            if self.cam:
-                self.cam.left_handed = self.game.left_handed
-                self.reset_tracking(now)
+            self.hold = None
         elif self.stage == "menu":
             if key == pg.K_ESCAPE:
                 self.running = False
@@ -193,7 +173,10 @@ class App:
                         100, max(25, self.reach_cm + (-1 if key == pg.K_MINUS else 1))
                     )
                     self.cam.reach_cm = self.reach_cm
-                self.reset_tracking(now)
+                self.last_valid = -100
+                self.hold = None
+                self.reading = None
+                self.cam.results.clear()
             elif self.ready(now) and (
                 key in (pg.K_SPACE, pg.K_RETURN) or (click and START.collidepoint(e.pos))
             ):
@@ -234,10 +217,7 @@ class App:
         g = self.game
         if self.cam:
             while self.cam.results:
-                r = self.cam.results.popleft()
-                if r.t < self.accept_after:
-                    continue
-                self.reading = r
+                r = self.reading = self.cam.results.popleft()
                 if r.point is None or now - r.t > 0.45:
                     if now - self.last_valid > 0.18:
                         self.hold = None
@@ -246,15 +226,8 @@ class App:
                     if abs(r.point.x - CENTER[0]) < 53 and abs(r.point.y - CENTER[1]) < 47:
                         if self.hold is None or r.t - self.last_valid > 0.18:
                             self.hold = r.t
-                            self.contact_samples.clear()
-                        if not self.marker:
-                            self.contact_samples.append(r.dot)
                     else:
                         self.hold = None
-                        self.contact_samples.clear()
-                elif not self.marker and self.cam.locked_zone is None:
-                    # Reconnecting the camera mid-round gives us a new coordinate system.
-                    self.cam.locked_zone = r.zone
                 self.last_valid = r.t
                 if self.stage == "play" and g.started is not None:
                     p = r.point

@@ -10,7 +10,7 @@ from batting import BALL_RADIUS, BARREL_RADIUS, CENTER, COUNT, Point, Round, jud
 from game import App
 from screen import Screen
 from stadium import RELEASE
-from vision import Pose, Tracker, contact_zone
+from vision import Pose, Tracker
 
 
 @pytest.mark.parametrize(
@@ -72,41 +72,31 @@ def pose():
 def test_camera_to_contact(marker):
     tracker = Tracker()
     a = App()
-    a.cam = SimpleNamespace(results=deque(), error="", locked_zone=None)
+    a.cam = SimpleNamespace(results=deque(), error="")
     a.stage = "setup"
-    a.marker = marker
     j = pose()
-    # The held contact point is slightly inside and below the midpoint target.
-    cx, cy = (320, 230) if marker else (387, 275)
 
     def send(t, x):
         im = np.zeros((480, 640, 3), np.uint8)
         j[9:11, 0] = [x - 8, x + 8]
-        j[9:11, 1] = cy
         if marker:
             j[9:11, 0] -= 92
             im[221:240, x - 9 : x + 10] = (160, 12, 245)
-        reading = tracker.read(im, j, t, marker, locked_zone=a.cam.locked_zone)
+        reading = tracker.read(im, j, t, marker)
         a.cam.results.append(reading)
         a.update(t + 0.06)
 
     for i in range(63):
-        send(i / 30, cx)
+        send(i / 30, 320)
     assert a.stage == "play"
-    if marker:
-        assert a.cam.locked_zone is None
-    else:
-        x, y, w, h = a.cam.locked_zone
-        assert (x + w / 2, y + h / 2) == pytest.approx((cx, cy))
-        j[[5, 6, 11, 12], :2] += (48, 30)
     a.update(3)
     assert a.game.started is None
     assert not a.game.history
-    send(3.23, cx - 135)
+    send(3.23, 185)
     assert a.game.target == CENTER
     arrival = a.game.arrival
     for i in range(-20, 3):
-        send(arrival + 0.05 + i / 30, max(cx - 122, cx + 31 * i))
+        send(arrival + 0.05 + i / 30, max(198, 320 + 31 * i))
     assert a.game.result.name == "홈런"
     # Tape at the tip crosses first. A 92px grip-to-tip segment with a
     # 76cm reach puts the sweet spot ~18.45px behind at 930px/s.
@@ -244,102 +234,3 @@ def test_title_and_tape_preview_render():
     frame[221:240, 411:430] = (160, 12, 245)
     a.reading = Tracker().read(frame, pose(), 1, True)
     assert view.render(a, 1).get_size() == (1280, 720)
-
-
-@pytest.mark.parametrize("left_handed", [False, True])
-def test_wrist_zone_and_low_inside_swing(left_handed):
-    frame = np.zeros((480, 640, 3), np.uint8)
-    j = pose()
-    tracker = Tracker()
-    initial = tracker.read(frame, j, 0, False, left_handed=left_handed)
-    x, y, w, h = initial.zone
-    side = -1 if left_handed else 1
-    assert (x + w / 2 - 320) * side == pytest.approx(0.33 * 220)
-    assert y + h / 2 == pytest.approx((230 + 307) / 2)
-    assert (w, h) == pytest.approx((0.86 * 220, 0.80 * 220))
-    assert tracker.read(frame, None, 1, False, locked_zone=initial.zone).zone == initial.zone
-
-    # Weight transfer and a different torso height must not move the plate.
-    j[5:7, :2] += (40 * side, 45)
-    j[11:13, :2] += (40 * side, 18)
-    g = Round(left_handed=left_handed)
-    g.pitch(2)
-    g.target = (720 if left_handed else 560, 550)
-    # Cross the low inside corner with the new plate centre.
-    for i in (-1, 1):
-        j[9:11, 0] = 320 + side * (13 + i * 32) + np.array([-8, 8])
-        j[9:11, 1] = 322
-        t = g.arrival + i * 0.04
-        reading = tracker.read(
-            frame, j, t, False, left_handed=left_handed, locked_zone=initial.zone
-        )
-        assert reading.zone == initial.zone
-        g.sample(reading.point, t)
-    assert g.result.name == "홈런"
-
-
-@pytest.mark.parametrize("left_handed", [False, True])
-def test_wrist_midpoint_with_lean_and_visible_knees(left_handed):
-    frame = np.zeros((480, 640, 3), np.uint8)
-    j = pose()
-    j[5:7, 0] += 40
-    j[13:15] = [[270, 461, 1], [370, 465, 1]]
-    body = np.array([342, 230])
-    waist = np.array([320 + (-1 if left_handed else 1) * 0.66 * 220, 351 - 0.36 * 220 + 0.2 * 112])
-    tracker = Tracker()
-    for marker in (False, True, False):
-        r = tracker.read(frame, j, 1, marker, left_handed=left_handed)
-        x, y, w, h = r.zone
-        expected = body if marker else (body + waist) / 2
-        assert (x + w / 2, y + h / 2) == pytest.approx(expected)
-
-
-def test_wrist_knee_visibility_and_contact_adjustment():
-    frame = np.zeros((480, 640, 3), np.uint8)
-    j = pose()
-    baseline = Tracker().read(frame, j, 0, False).zone
-    j[13:15] = [[270, 461, 1], [370, 465, 1]]
-    crouched = Tracker().read(frame, j, 0, False).zone
-    assert baseline[1] - 20 < crouched[1] < baseline[1]
-    j[13:15, 1] = 500
-    assert Tracker().read(frame, j, 0, False).zone == baseline
-    assert contact_zone(baseline, [(0, 0)]) == baseline
-    x, y, w, h = baseline
-    assert contact_zone(baseline, [(420, 240), (425, 230), (320, 440)]) == pytest.approx(
-        (x + 0.08 * w, y - 0.08 * h, w, h)
-    )
-
-
-def test_setup_switch_side_and_manual_lock():
-    frame = np.zeros((480, 640, 3), np.uint8)
-    j = pose()
-    tracker = Tracker()
-    a = App()
-    a.cam = SimpleNamespace(results=deque(), error="", left_handed=False, locked_zone=None)
-    a.stage = "setup"
-    j[9:11, :2] += (73, 39)
-    old = tracker.read(frame, j, 1, False)
-    a.cam.results.append(old)
-    a.update(1)
-    assert a.contact_samples and a.hold == 1
-    a.event(pg.event.Event(pg.KEYDOWN, key=pg.K_b), 1.1)
-    assert a.cam.left_handed and not a.contact_samples and a.hold is None
-    a.cam.results.append(old)
-    a.update(1.15)
-    assert not a.ready(1.15)
-    new = tracker.read(frame, j, 1.2, False, left_handed=a.cam.left_handed)
-    assert new.zone[0] + new.zone[2] / 2 < 320 < old.zone[0] + old.zone[2] / 2
-    a.cam.results.append(new)
-    a.update(1.2)
-    a.event(pg.event.Event(pg.KEYDOWN, key=pg.K_SPACE), 1.25)
-    assert a.stage == "play" and a.cam.locked_zone == new.zone
-    a.event(pg.event.Event(pg.KEYDOWN, key=pg.K_p), 1.3)
-    a.event(pg.event.Event(pg.KEYDOWN, key=pg.K_p), 1.4)
-    assert a.cam.locked_zone == new.zone
-
-
-def test_clipped_wrist_zone_blocks_setup():
-    j = pose()
-    j[:, 0] += 160
-    r = Tracker().read(np.zeros((480, 640, 3), np.uint8), j, 0, False)
-    assert r.point is None and "왼쪽" in r.status
