@@ -36,6 +36,16 @@
 2. `Yaalmot-Windows-x64.zip`을 오른쪽 클릭하고 **모두 압축 풀기**를 선택하세요.
 3. 압축을 푼 `Yaalmot` 폴더에서 **`play.bat`**을 더블클릭하세요. 첫 화면에서 `1`은 웹캠, `2`는 마우스 연습입니다.
 
+#### 다음 버전부터는 더블클릭 한 번으로
+
+**v0.1.1 이하를 쓰고 있다면** 위 실행용 ZIP을 한 번만 새 폴더에 풀어 주세요. v0.2.0부터는 처음 압축을 푼 폴더의 **`play.bat`**을 계속 사용하면 됩니다.
+
+- 실행할 때마다 GitHub에서 최신 정식 릴리즈를 확인합니다. 새 버전이 있으면 현재 버전, 새 버전, 다운로드 용량을 보여 줍니다.
+- **예**를 누르면 ZIP을 내려받아 무결성과 실행 환경을 검사한 뒤 새 버전으로 바로 시작합니다. **아니요**를 누르면 현재 버전으로 시작하고 다음 실행 때 다시 확인합니다.
+- 인터넷이 없거나 확인에 4초 넘게 걸리면 그대로 게임이 열립니다. 설치에 실패해도 기존 버전은 유지됩니다.
+
+업데이트는 `Yaalmot\.updates\버전번호`에 버전마다 약 210 MB씩 보관됩니다. 공간이 부족하면 게임을 종료한 뒤 `.updates` 안에서 쓰지 않는 이전 버전 폴더만 지워도 됩니다. 처음 압축을 푼 폴더의 `runtime`과 실행 파일은 계속 필요합니다. Mac과 가상 환경에서 실행하는 개발용 소스는 자동 업데이트 대상에서 제외됩니다.
+
 <details>
 <summary>Code → Download ZIP으로 소스를 받았다면</summary>
 
@@ -123,6 +133,8 @@ python3.12 -m venv .venv
 
 웹캠 모드에서만 카메라를 엽니다. 게임은 영상과 관절 좌표를 **내 컴퓨터 메모리에서만** 처리합니다. 파일로 저장하거나 외부로 전송하지 않습니다. 한 판이 끝나거나 첫 화면으로 돌아가면 카메라를 닫습니다.
 
+Windows 실행용 ZIP은 게임을 열기 전에 GitHub에 공개 릴리즈 정보를 요청합니다. 새 ZIP은 업데이트에 동의할 때만 다운로드합니다. 이 과정에서 카메라나 경기 데이터는 사용하지 않습니다.
+
 <details>
 <summary><strong>카메라가 열리지 않거나 스윙이 끊길 때</strong></summary>
 
@@ -144,6 +156,7 @@ python3.12 -m venv .venv
 | 투수가 공을 던지는 동작은 어떻게 만들었나요? | [투구폼 확대 보기](docs/pitcher.gif) · [pitcher.py](pitcher.py) · [릴리스와 동작 분리](docs/adr/0011-pitching-motion.md) |
 | 픽셀 구장과 한글 로고는 어떻게 그렸나요? | [stadium.py](stadium.py) · [title_art.py](title_art.py) · [screen.py](screen.py) |
 | 입력과 경기 흐름은 어디서 관리하나요? | [game.py](game.py) · [테스트](tests/test_game.py) |
+| Windows에서 새 버전을 어떻게 받나요? | [실행기](launcher.py) · [업데이트 검사](updater.py) · [설치와 복구 방식](docs/adr/0012-windows-update.md) |
 
 <details>
 <summary><strong>테스트와 Windows 실행용 ZIP 만들기</strong></summary>
@@ -157,6 +170,8 @@ python tools/windows_zip.py
 ```
 
 [빌드 도구](tools/windows_zip.py)는 Windows x64용 Python과 고정 버전 패키지를 내려받아 SHA-256을 확인하고 `dist/Yaalmot-Windows-x64.zip`을 만듭니다. 압축본 무결성 검사와 실제 Windows 웹캠 동작 확인은 별개의 검증입니다.
+
+배포할 때는 빌드 전에 [VERSION](VERSION)에 정식 태그와 같은 값(`v숫자.숫자.숫자`)을 적고 그 커밋에 태그를 붙이세요. ZIP 이름을 유지하고 GitHub 최신 정식 릴리즈에 첨부해야 기존 실행기가 찾을 수 있습니다.
 
 </details>
 

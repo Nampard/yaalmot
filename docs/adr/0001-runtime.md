@@ -1,7 +1,7 @@
 # ADR-0001 · Windows 배포와 Mac 개발 환경
 
 - 날짜 2026-12-15
-- 상태 채택 · 소급 기록
+- 상태 일부 대체 · 소급 기록 · [ADR-0012](0012-windows-update.md)에서 Windows 실행 전 동의한 업데이트 다운로드만 예외로 추가
 - 후속 결정 [ADR-0010 · Windows 실행용 ZIP 배포](0010-windows-releases.md)
 
 ## 배경

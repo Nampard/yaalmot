@@ -51,6 +51,7 @@ for name, digest in hashes.items():
 with ZipFile(out, "w", ZIP_DEFLATED, compresslevel=5) as bundle:
     for pattern in [
         "*.py",
+        "VERSION",
         "requirements.txt",
         "README.md",
         "AGENTS.md",
@@ -79,6 +80,11 @@ with ZipFile(out) as z:
     assert len(set(z.namelist())) == len(z.namelist())
     for path in [
         "play.bat",
+        "VERSION",
+        "launcher.py",
+        "updater.py",
+        "runtime/_ssl.pyd",
+        "runtime/_ctypes.pyd",
         "game.py",
         "title_art.py",
         "pitcher.py",

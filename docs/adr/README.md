@@ -4,7 +4,7 @@
 
 | 번호 | 결정 | 상태 |
 |---|---|---|
-| 0001 | [Windows 배포와 Mac 개발 환경](0001-runtime.md) | 채택 |
+| 0001 | [Windows 배포와 Mac 개발 환경](0001-runtime.md) | [Windows 다운로드 정책 일부 대체](0012-windows-update.md) |
 | 0002 | [한 명의 관절을 기기에서 추적](0002-local-pose.md) | 채택 |
 | 0003 | [손목과 배트 끝을 타점으로 사용](0003-input.md) | [타점·두께 일부 대체](0008-sweet-spot.md) |
 | 0004 | [10구 진행과 프레임 사이 스윙 판정](0004-round.md) | [높이 판정 일부 대체](0008-sweet-spot.md) |
@@ -15,5 +15,6 @@
 | 0009 | [한글 게임명과 첫 화면](0009-title.md) | 채택 |
 | 0010 | [Windows 실행용 ZIP을 GitHub Releases로 배포](0010-windows-releases.md) | 채택 |
 | 0011 | [릴리스를 고정하고 투구 동작을 분리](0011-pitching-motion.md) | 채택 |
+| 0012 | [Windows에서 시작할 때 정식 릴리즈 확인과 동의 후 설치](0012-windows-update.md) | 채택 |
 
 새 결정은 [양식](template.md)과 [작업 원칙](../../AGENTS.md)에 따라 추가한다.

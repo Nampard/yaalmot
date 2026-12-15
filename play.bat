@@ -2,7 +2,7 @@
 setlocal
 pushd "%~dp0"
 if exist "runtime\python.exe" (
-    "runtime\python.exe" -B game.py
+    "runtime\python.exe" -B launcher.py
 ) else if exist ".venv\Scripts\python.exe" (
     ".venv\Scripts\python.exe" -B game.py
 ) else (
