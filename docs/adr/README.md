@@ -13,5 +13,6 @@
 | 0007 | [결정 이력을 유지하는 방법](0007-records.md) | 채택 |
 | 0008 | [스위트 스팟과 배럴 두께](0008-sweet-spot.md) | 채택 |
 | 0009 | [한글 게임명과 첫 화면](0009-title.md) | 채택 |
+| 0010 | [Windows 실행용 ZIP을 GitHub Releases로 배포](0010-windows-releases.md) | 채택 |
 
 새 결정은 [양식](template.md)과 [작업 원칙](../../AGENTS.md)에 따라 추가한다.

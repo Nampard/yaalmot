@@ -10,11 +10,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Nampard/yaalmot/archive/refs/heads/main.zip"><strong>소스 ZIP 받기</strong></a>
-  · <a href="#windows">Windows</a>
+  <a href="https://github.com/Nampard/yaalmot/releases/latest/download/Yaalmot-Windows-x64.zip"><strong>⬇ Windows 실행용 ZIP 바로 받기</strong></a><br>
+  <sub>Windows 10·11 x64 · Python 설치 없이 압축을 풀고 <code>play.bat</code> 실행</sub>
+</p>
+
+<p align="center">
+  <a href="#windows">Windows 실행법</a>
   · <a href="#macos">macOS</a>
   · <a href="#첫-타석">첫 타석</a>
   · <a href="#조작키">조작키</a>
+  · <a href="https://github.com/Nampard/yaalmot/releases">릴리즈 목록</a>
 </p>
 
 <p align="center">
@@ -25,11 +30,16 @@
 
 ## 시작하기
 
-**[소스 ZIP](https://github.com/Nampard/yaalmot/archive/refs/heads/main.zip)**을 풀고 `game.py`가 있는 `yaalmot-main` 폴더에서 터미널을 여세요. [Python 3.12](https://www.python.org/downloads/release/python-31210/)가 필요합니다. 사람 인식 모델은 저장소에 들어 있으므로 첫 설치를 마치면 인터넷 없이 플레이할 수 있습니다.
-
 ### Windows
 
-Windows 10·11 x64의 PowerShell에서 아래 세 줄을 실행하세요.
+1. **[Windows 실행용 ZIP 다운로드](https://github.com/Nampard/yaalmot/releases/latest/download/Yaalmot-Windows-x64.zip)**를 누르세요. Python과 사람 인식 모델이 들어 있습니다.
+2. `Yaalmot-Windows-x64.zip`을 오른쪽 클릭하고 **모두 압축 풀기**를 선택하세요.
+3. 압축을 푼 `Yaalmot` 폴더에서 **`play.bat`**을 더블클릭하세요. 첫 화면에서 `1`은 웹캠, `2`는 마우스 연습입니다.
+
+<details>
+<summary>Code → Download ZIP으로 소스를 받았다면</summary>
+
+폴더 이름이 `yaalmot-main`이면 소스 ZIP입니다. 위의 실행용 ZIP을 받거나, [Python 3.12](https://www.python.org/downloads/release/python-31210/)를 설치한 뒤 `game.py`가 있는 폴더에서 PowerShell을 열어 실행하세요.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -39,9 +49,11 @@ py -3.12 -m venv .venv
 
 다음부터는 **`play.bat`**을 더블클릭하면 됩니다.
 
-> **실행용 ZIP을 받으셨나요?** 파일명이 `Yaalmot-Windows-x64.zip`이면 Python이 포함되어 있습니다. 압축을 전부 풀고 `Yaalmot` 폴더의 `play.bat`을 실행하세요. GitHub의 **Code → Download ZIP**은 위 설치 과정이 필요한 소스 ZIP입니다.
+</details>
 
 ### macOS
+
+[Python 3.12](https://www.python.org/downloads/release/python-31210/)를 설치하고 **[소스 ZIP](https://github.com/Nampard/yaalmot/archive/refs/heads/main.zip)**을 풀어 주세요. `game.py`가 있는 `yaalmot-main` 폴더에서 터미널을 열고 실행하세요.
 
 ```sh
 python3.12 -m venv .venv
