@@ -1,0 +1,8 @@
+.build/
+.venv/
+__pycache__/
+.pytest_cache/
+dist/
+.DS_Store
+error.log
+.ruff_cache/
