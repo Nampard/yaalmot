@@ -97,6 +97,8 @@ def preview(s, r, area, zone):
     box = pg.Rect(0, 0, w, h).fit(area)
     frame = pg.image.frombuffer(r.frame, (w, h), "BGR")
     s.blit(pg.transform.scale(frame, box.size), box)
+    clip = s.get_clip()
+    s.set_clip(box.clip(clip))
 
     def pos(x, y):
         return round(box.x + x * box.w / w), round(box.y + y * box.h / h)
@@ -121,6 +123,7 @@ def preview(s, r, area, zone):
         pg.draw.circle(s, INK, spot, radius + 1, 3)
         pg.draw.circle(s, MINT, spot, radius, 2)
         pg.draw.circle(s, MINT, spot, 3)
+    s.set_clip(clip)
 
 
 def timing(s, dt):
@@ -252,14 +255,13 @@ class Screen:
         if not app.reading:
             text(s, app.status(now), 384, 380, 22, MUTED)
         else:
-            panel(s, (151, 515, 466, 42), INK, BLUE, 2)
-            text(s, app.status(now), 384, 536, 19, MINT if ok else GOLD)
+            text(s, app.status(now), 384, 594, 19, MINT if ok else GOLD, limit=500)
         progress = app.hold_fraction(now)
         if progress:
-            pg.draw.rect(s, GOLD, (151, 555, int(466 * progress), 5))
+            pg.draw.rect(s, GOLD, (132, 611, int(area.w * progress), 5))
         text(s, "분홍 테이프 모드" if app.marker else "손목 모드", 707, 219, 30, MINT, "left")
         tips = [
-            "캠에 어깨부터 골반까지 보이게 서세요.",
+            "어깨부터 골반 아래까지 화면에 담으세요.",
             "부드러운 연습용 배트 끝에 분홍 테이프를 감으세요."
             if app.marker
             else "두 손을 모으면 가상 배트의 타점이 표시됩니다.",
@@ -287,7 +289,9 @@ class Screen:
                 "left",
             )
         text(s, f"←  →   지연 보정   {app.delay} ms", 707, 440, 19, MUTED, "left")
-        side = "좌타자 · 몸쪽 오른쪽" if app.game.left_handed else "우타자 · 몸쪽 왼쪽"
+        side = (
+            "좌타자 · 오른쪽 경계가 등 쪽" if app.game.left_handed else "우타자 · 왼쪽 경계가 등 쪽"
+        )
         text(s, f"B   {side}", 707, 475, 19, GOLD, "left")
         button(s, START, "타격 시작" if ok else "인식 대기 중", app.pointer, True, "Space", ok)
         text(

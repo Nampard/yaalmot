@@ -6,12 +6,12 @@
 |---|---|---|
 | 0001 | [Windows 배포와 Mac 개발 환경](0001-runtime.md) | [Windows 다운로드 정책 일부 대체](0012-windows-update.md) |
 | 0002 | [한 명의 관절을 기기에서 추적](0002-local-pose.md) | 채택 |
-| 0003 | [손목과 배트 끝을 타점으로 사용](0003-input.md) | [타점·두께 일부 대체](0008-sweet-spot.md), [손목 모드의 존 보정 복원](0015-restore-020.md) |
+| 0003 | [손목과 배트 끝을 타점으로 사용](0003-input.md) | [타점·두께 일부 대체](0008-sweet-spot.md), [존 보정 복원](0015-restore-020.md), [가로 위치·가림 처리 일부 대체](0016-backline-tracking.md) |
 | 0004 | [10구 진행과 프레임 사이 스윙 판정](0004-round.md) | [높이 판정 일부 대체](0008-sweet-spot.md) |
 | 0005 | [몸쪽과 낮은 코스 조정](0005-zone.md) | 채택 |
 | 0006 | [투수의 릴리스와 화면 속 존 높이](0006-release.md) | 채택 |
 | 0007 | [결정 이력을 유지하는 방법](0007-records.md) | 채택 |
-| 0008 | [스위트 스팟과 배럴 두께](0008-sweet-spot.md) | 채택 |
+| 0008 | [스위트 스팟과 배럴 두께](0008-sweet-spot.md) | [팔꿈치 가림 처리 일부 대체](0016-backline-tracking.md) |
 | 0009 | [한글 게임명과 첫 화면](0009-title.md) | 채택 |
 | 0010 | [Windows 실행용 ZIP을 GitHub Releases로 배포](0010-windows-releases.md) | 채택 |
 | 0011 | [릴리스를 고정하고 투구 동작을 분리](0011-pitching-motion.md) | 채택 |
@@ -19,5 +19,6 @@
 | 0013 | [손목 모드에서 허리 옆에 존을 맞추고 고정](0013-wrist-zone.md) | [철회](0015-restore-020.md) |
 | 0014 | [손목 모드의 존 중심을 몸통 가운데와 허리 옆의 중간에 배치](0014-wrist-midpoint.md) | [철회](0015-restore-020.md) |
 | 0015 | [v0.2.0 복원과 손목 모드 추천](0015-restore-020.md) | 채택 |
+| 0016 | [등 라인에 맞춘 존과 낮은 스윙 추적](0016-backline-tracking.md) | 채택 |
 
 새 결정은 [양식](template.md)과 [작업 원칙](../../AGENTS.md)에 따라 추가한다.

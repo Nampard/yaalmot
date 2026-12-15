@@ -8,6 +8,8 @@ CENTER = 640, 486
 TRACKING_SIZE = 252, 210
 INSIDE_TRIM = 18
 LOW_TRIM = 16
+INSIDE_EDGE = TRACKING_SIZE[0] // 2 - INSIDE_TRIM
+MAX_SAMPLE_GAP = 0.145
 COUNT = 10
 LEAD = 1.25
 LATE = 0.17
@@ -67,7 +69,7 @@ class Round:
     @property
     def zone(self):
         w, h = TRACKING_SIZE
-        left = CENTER[0] - w // 2 + (0 if self.left_handed else INSIDE_TRIM)
+        left = CENTER[0] - (w // 2 if self.left_handed else INSIDE_EDGE)
         return left, CENTER[1] - h // 2, w - INSIDE_TRIM, h - LOW_TRIM
 
     @property
@@ -109,13 +111,13 @@ class Round:
                 self.result.contact
                 and p.t <= self.result.contact.t + 0.16
                 and self.trail
-                and 0 <= p.t - self.trail[-1].t < 0.145
+                and 0 <= p.t - self.trail[-1].t < MAX_SAMPLE_GAP
             ):
                 self.trail.append(p)
             return
         if self.started is None or p.t < self.release:
             return
-        if self.trail and p.t - self.trail[-1].t > 0.145:
+        if self.trail and p.t - self.trail[-1].t > MAX_SAMPLE_GAP:
             self.trail.clear()
         self.trail = [a for a in self.trail if p.t - a.t <= 0.27]
         self.trail.append(p)
@@ -128,7 +130,9 @@ class Round:
             return
         # Require a continuous horizontal sweep, in either direction. A single
         # fast frame may span the entire plate. Interpolate its crossing time.
-        before = [b for b in self.trail[:-1] if p.t - b.t <= 0.145 and (p.x - b.x) * dx > 0]
+        before = [
+            b for b in self.trail[:-1] if p.t - b.t <= MAX_SAMPLE_GAP and (p.x - b.x) * dx > 0
+        ]
         b = max(before, key=lambda q: abs(p.x - q.x))
         travel = abs(p.x - b.x)
         speed = travel / max(0.001, p.t - b.t)
