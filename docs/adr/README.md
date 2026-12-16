@@ -22,5 +22,7 @@
 | 0016 | [등 라인에 맞춘 존과 낮은 스윙 추적](0016-backline-tracking.md) | 채택 |
 | 0017 | [기기 내 통합 랭킹과 화면 키패드](0017-local-ranking.md) | 채택 |
 | 0018 | [랭킹 화면에서 전체 기록 초기화](0018-reset-ranking.md) | 채택 |
+| 0019 | [인스타 릴스 홍보 영상 제작 방식](0019-promo-reels.md) | [일부 대체](0020-promo-privacy.md) |
+| 0020 | [홍보 영상의 시연자 얼굴 가림과 다운로드 안내](0020-promo-privacy.md) | 채택 |
 
 새 결정은 [양식](template.md)과 [작업 원칙](../../AGENTS.md)에 따라 추가한다.
