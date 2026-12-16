@@ -10,7 +10,25 @@ import numpy as np
 import pygame as pg
 
 from batting import CENTER, COUNT, DEFAULT_REACH_CM, Point, Round
-from screen import AGAIN, BACK, CAM, MOUSE, RESUME, START, Screen
+from ranking import MODES, NameInput, read_scores, register, score_path
+from screen import (
+    AGAIN,
+    BACK,
+    CAM,
+    CANCEL,
+    ERASE,
+    KEEP,
+    MOUSE,
+    RANK,
+    REGISTER,
+    RESET,
+    RESUME,
+    RETURN,
+    SAVE,
+    START,
+    Screen,
+    keypad,
+)
 
 
 def make_sounds():
@@ -43,6 +61,10 @@ class App:
         self.stage = "menu"
         self.game = Round()
         self.running = True
+        self.score_file = score_path()
+        self.confirm_reset = False
+        self.mode = MODES[0]
+        self.saved_rank = None
 
         self.pointer = (0, 0)
         self.drag = False
@@ -113,12 +135,15 @@ class App:
         self.sounded = None
 
     def start(self, now):
+        self.saved_rank = None
+        self.mode = (MODES[1] if self.marker else MODES[0]) if self.cam else MODES[2]
         self.game = Round(left_handed=self.game.left_handed)
         self.stage = "play"
         self.pitch(now)
 
     def home(self):
         self.close_cam()
+        self.saved_rank = None
         self.stage = "menu"
 
     def resume(self, now):
@@ -128,6 +153,76 @@ class App:
         else:
             self.pitch(now, True)
 
+    def show_board(self, from_end=False):
+        self.from_end = from_end
+        self.rank_error = ""
+        try:
+            self.scores = read_scores(self.score_file)
+        except (OSError, ValueError):
+            self.scores = []
+            self.rank_error = "랭킹 파일을 읽을 수 없습니다."
+        self.stage = "board"
+
+    def board_event(self, key, click):
+        if self.confirm_reset:
+            if key == pg.K_ESCAPE or (click and KEEP.collidepoint(self.pointer)):
+                self.confirm_reset = False
+            elif key == pg.K_y or (click and ERASE.collidepoint(self.pointer)):
+                self.confirm_reset = False
+                try:
+                    self.score_file.unlink(missing_ok=True)
+                except OSError:
+                    self.rank_error = "초기화 실패 · 파일 권한을 확인하세요"
+                    return
+                self.scores = []
+                self.rank_error = ""
+                if self.from_end:
+                    self.saved_rank = -1  # Already submitted, even after clearing the board.
+            return
+        if self.scores and (key == pg.K_DELETE or (click and RESET.collidepoint(self.pointer))):
+            self.confirm_reset = True
+            return
+        if key in (pg.K_ESCAPE, pg.K_RETURN) or (click and RETURN.collidepoint(self.pointer)):
+            self.stage = "end" if self.from_end else "menu"
+
+    def entry_event(self, e, click):
+        key = e.key if e.type == pg.KEYDOWN else None
+        entry = self.entry
+        if e.type == pg.TEXTEDITING:
+            entry.pending = e.text
+        elif e.type == pg.TEXTINPUT:
+            entry.pending = ""
+            for char in e.text:
+                entry.press(char)
+        elif key == pg.K_ESCAPE or (click and CANCEL.collidepoint(self.pointer)):
+            if pg.display.get_init():
+                pg.key.stop_text_input()
+            self.stage = "end"
+        elif entry.pending:
+            return
+        elif key in (pg.K_RETURN, pg.K_KP_ENTER) or (click and SAVE.collidepoint(self.pointer)):
+            name = entry.name.strip()
+            if not name:
+                return
+            try:
+                self.scores, self.saved_rank = register(
+                    self.score_file, self.mode, name, self.game.score
+                )
+            except (OSError, ValueError):
+                self.rank_error = "저장 실패 · 파일과 권한을 확인하세요"
+                return
+            if pg.display.get_init():
+                pg.key.stop_text_input()
+            self.from_end = True
+            self.stage = "board"
+        elif key == pg.K_BACKSPACE:
+            entry.press("지우기")
+        elif click:
+            for label, rect in keypad(entry):
+                if rect.collidepoint(self.pointer):
+                    entry.press(" " if label == "띄어쓰기" else label)
+                    break
+
     def event(self, e, now):
         if e.type == pg.QUIT:
             self.running = False
@@ -136,9 +231,17 @@ class App:
             self.drag = False
             if self.stage == "play":
                 self.stage = "pause"
+        # SDL may also send a synthetic mouse press for the same finger.
+        if e.type == pg.FINGERDOWN and self.stage != "play":
+            e = pg.event.Event(pg.MOUSEBUTTONDOWN, button=1, pos=(int(e.x * 1280), int(e.y * 720)))
+        elif e.type == pg.MOUSEBUTTONDOWN and getattr(e, "touch", False) and self.stage != "play":
+            return
         if hasattr(e, "pos"):
             self.pointer = e.pos
         click = e.type == pg.MOUSEBUTTONDOWN and e.button == 1
+        if self.stage == "entry":
+            self.entry_event(e, click)
+            return
         if e.type == pg.MOUSEBUTTONUP and e.button == 1:
             if self.drag and self.stage == "play":
                 self.swipe(now)
@@ -151,6 +254,8 @@ class App:
         if key == pg.K_F11:
             pg.display.toggle_fullscreen()
 
+        elif self.stage == "board":
+            self.board_event(key, click)
         elif key == pg.K_m:
             self.sound = bool(self.sounds) and not self.sound
         elif key == pg.K_b and self.stage in ("menu", "setup"):
@@ -165,6 +270,8 @@ class App:
                 self.setup()
             elif key == pg.K_2 or (click and MOUSE.collidepoint(e.pos)):
                 self.start(now)
+            elif key == pg.K_3 or (click and RANK.collidepoint(e.pos)):
+                self.show_board()
         elif self.stage == "setup":
             if key == pg.K_ESCAPE:
                 self.home()
@@ -205,7 +312,17 @@ class App:
             elif key == pg.K_ESCAPE or (click and AGAIN.collidepoint(e.pos)):
                 self.home()
         elif self.stage == "end":
-            if key == pg.K_ESCAPE or (click and BACK.collidepoint(e.pos)):
+            if key == pg.K_r or (click and REGISTER.collidepoint(e.pos)):
+                if self.saved_rank is not None:
+                    self.show_board(True)
+                else:
+                    self.entry = NameInput()
+                    self.rank_error = ""
+                    self.stage = "entry"
+                    if pg.display.get_init():
+                        pg.key.start_text_input()
+                        pg.key.set_text_input_rect(pg.Rect(192, 125, 720, 60))
+            elif key == pg.K_ESCAPE or (click and BACK.collidepoint(e.pos)):
                 self.home()
             elif key in (pg.K_RETURN, pg.K_SPACE) or (click and AGAIN.collidepoint(e.pos)):
                 if self.web_round:
@@ -278,6 +395,7 @@ def main():
     pg.display.set_caption("야알못")
     display = pg.display.set_mode((1280, 720), pg.SCALED | pg.RESIZABLE, vsync=1)
     pg.display.set_allow_screensaver(False)
+    pg.key.stop_text_input()
     view = Screen()
     app = App()
     clock = pg.time.Clock()

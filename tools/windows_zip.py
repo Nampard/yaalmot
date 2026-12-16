@@ -86,6 +86,7 @@ with ZipFile(out) as z:
         "runtime/_ssl.pyd",
         "runtime/_ctypes.pyd",
         "game.py",
+        "ranking.py",
         "title_art.py",
         "pitcher.py",
         "docs/adr/README.md",

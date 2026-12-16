@@ -9,6 +9,7 @@ import pygame as pg
 
 from batting import BALL_RADIUS, BARREL_RADIUS, CENTER, COUNT, TRACKING_SIZE
 from pitcher import draw_pitcher
+from ranking import LIMIT, MAX_NAME, MODES
 from stadium import CREAM, GOLD, INK, MINT, RED, RELEASE, ball, fielder, park
 from title_art import embellish, logo
 
@@ -17,11 +18,132 @@ MUTED = "#b9c8ef"
 PANEL = "#1b2550"
 BLUE = "#405486"
 CAM = pg.Rect(369, 453, 542, 73)
-MOUSE = pg.Rect(369, 545, 542, 73)
+MOUSE = pg.Rect(369, 545, 310, 73)
 START = pg.Rect(707, 504, 414, 64)
 RESUME = pg.Rect(445, 412, 390, 63)
 AGAIN = pg.Rect(445, 492, 390, 63)
 BACK = pg.Rect(445, 577, 390, 54)
+
+
+RANK = pg.Rect(697, 545, 214, 73)
+REGISTER = pg.Rect(433, 417, 414, 57)
+CANCEL = pg.Rect(164, 563, 264, 64)
+SAVE = pg.Rect(852, 563, 264, 64)
+RETURN = pg.Rect(226, 596, 380, 58)
+RESET = pg.Rect(744, 596, 310, 58)
+KEEP = pg.Rect(360, 385, 252, 58)
+ERASE = pg.Rect(668, 385, 252, 58)
+MODE_COLORS = dict(zip(MODES, (MINT, "#ffb2d3", "#accaff"), strict=True))
+
+
+def keypad(entry):
+    letters = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"]
+    if entry.korean:
+        letters = [
+            "ㅃㅉㄸㄲㅆㅛㅕㅑㅒㅖ" if entry.shift else "ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ",
+            "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ",
+            "ㅋㅌㅊㅍㅠㅜㅡ",
+        ]
+    elif entry.shift:
+        letters = [row.lower() for row in letters]
+    for i, row in enumerate(["1234567890", *letters]):
+        for j, key in enumerate(row):
+            yield key, pg.Rect(640 - len(row) * 48 + 96 * j + 4, 211 + i * 65, 88, 56)
+    for key, x, w in [
+        ("Shift", 164, 134),
+        ("한/영", 308, 134),
+        ("띄어쓰기", 452, 376),
+        ("지우기", 838, 278),
+    ]:
+        yield key, pg.Rect(x, 471, w, 56)
+
+
+def tile(s, rect, label, pointer, selected=False):
+    hot = rect.collidepoint(pointer)
+    pg.draw.rect(s, MINT if selected else "#43589a" if hot else "#293963", rect, border_radius=8)
+    pg.draw.rect(s, CREAM if hot else MINT if selected else BLUE, rect, 2, border_radius=8)
+    text(s, label, *rect.center, 26 if len(label) == 1 else 21, INK if selected else WHITE)
+
+
+def draw_entry(s, app):
+    dim(s, 185)
+    panel(s, (112, 40, 1056, 638))
+    entry = app.entry
+    text(s, "랭킹 등록", 164, 87, 35, CREAM, "left")
+    text(s, f"{app.mode}    {app.game.score:,} 점", 1116, 87, 29, GOLD, "right")
+    panel(s, (164, 125, 952, 60), INK, BLUE, 2)
+    name = entry.name + entry.pending
+    text(
+        s,
+        name or "이니셜 또는 닉네임을 입력하세요",
+        192,
+        155,
+        26,
+        MINT if name else MUTED,
+        "left",
+        limit=720,
+    )
+    text(s, f"{len(entry.name)} / {MAX_NAME}", 1088, 155, 20, MUTED, "right")
+    for label, rect in keypad(entry):
+        tile(s, rect, label, app.pointer, label == "Shift" and entry.shift)
+    button(s, CANCEL, "취소", app.pointer, False, "Esc")
+    button(
+        s, SAVE, "등록", app.pointer, True, "Enter", bool(entry.name.strip()) and not entry.pending
+    )
+    text(
+        s,
+        app.rank_error or "이 기기에만 저장됩니다",
+        640,
+        596,
+        18,
+        GOLD if app.rank_error else MUTED,
+        limit=390,
+    )
+
+
+def draw_board(s, app):
+    dim(s, 180)
+    panel(s, (158, 22, 964, 672))
+    text(s, "이 기기의 랭킹", 226, 72, 35, CREAM, "left")
+    text(s, "TOP 10", 1054, 72, 31, GOLD, "right")
+    text(s, "순위", 273, 127, 18, MUTED)
+    text(s, "닉네임", 340, 127, 18, MUTED, "left")
+    text(s, "점수", 1022, 127, 18, MUTED, "right")
+    pg.draw.line(s, BLUE, (226, 147), (1054, 147), 2)
+    rows = app.scores
+    if not rows:
+        text(s, app.rank_error or "아직 기록이 없어요. 첫 기록을 남겨 보세요!", 640, 353, 25, MUTED)
+    for i, row in enumerate(rows):
+        y = 174 + 39 * i
+        mine = app.saved_rank == i
+        pg.draw.rect(
+            s,
+            "#215567" if mine else "#253568" if i % 2 == 0 else PANEL,
+            (226, y - 17, 828, 34),
+            border_radius=5,
+        )
+        text(s, f"{i + 1:02}", 273, y, 22, GOLD if i < 3 else MUTED)
+        label = text(s, row["name"], 340, y, 22, MINT if mine else CREAM, "left", limit=292)
+        mode = row["mode"]
+        tag = pg.Rect(label.right + 14, y - 12, font(16, True).size(mode)[0] + 22, 24)
+        pg.draw.rect(s, MODE_COLORS[mode], tag, border_radius=6)
+        text(s, mode, *tag.center, 16, INK)
+        if mine:
+            text(s, "이번 기록", 790, y, 17, MINT)
+        text(s, f"{row['score']:,} 점", 1022, y, 22, GOLD, "right")
+    if rows and app.rank_error:
+        text(s, app.rank_error, 640, 562, 19, GOLD)
+    elif rows and app.saved_rank == LIMIT:
+        text(s, "이번 점수는 10위 안에 들지 못했어요.", 640, 562, 19, MUTED)
+    button(s, RETURN, "결과로" if app.from_end else "처음으로", app.pointer, False, "Esc")
+    button(s, RESET, "기록 초기화", app.pointer, False, "Del", bool(rows))
+    if app.confirm_reset:
+        dim(s, 195)
+        panel(s, (303, 225, 674, 266))
+        text(s, "랭킹을 초기화할까요?", 640, 280, 32, CREAM)
+        text(s, "이 계정의 모든 모드 기록이 삭제되며 되돌릴 수 없습니다.", 640, 336, 20, MUTED)
+        button(s, KEEP, "취소", app.pointer, True, "Esc")
+        button(s, ERASE, "모두 삭제", app.pointer, False, "Y")
 
 
 @lru_cache(None)
@@ -50,6 +172,7 @@ def text(s, msg, x, y, size=24, color=CREAM, align="center", bold=True, shadow=0
         shade.fill((*pg.Color(INK)[:3], 255), special_flags=pg.BLEND_RGBA_MULT)
         s.blit(shade, r.move(shadow, shadow))
     s.blit(label, r)
+    return r
 
 
 def panel(s, box, fill=PANEL, edge=BLUE, depth=5):
@@ -206,6 +329,10 @@ class Screen:
         pg.transform.scale(field, s.get_size(), s)
         if app.stage == "menu":
             self.menu(s, app, now)
+        elif app.stage == "entry":
+            draw_entry(s, app)
+        elif app.stage == "board":
+            draw_board(s, app)
         elif app.stage == "setup":
             self.setup(s, app, now)
         elif app.stage == "play":
@@ -230,6 +357,7 @@ class Screen:
         embellish(s, now, y)
         button(s, CAM, "웹캠으로 타격", app.pointer, True, "1")
         button(s, MOUSE, "마우스로 연습", app.pointer, False, "2")
+        button(s, RANK, "랭킹", app.pointer, False, "3")
         panel(s, (332, 656, 616, 42), INK, BLUE, 2)
         text(
             s,
@@ -457,7 +585,15 @@ class Screen:
             pg.draw.rect(
                 s,
                 GOLD if r.points == 500 else MINT if r.points else RED,
-                (417 + 45 * i, 411, 40, 12),
+                (417 + 45 * i, 384, 40, 12),
             )
+        button(
+            s,
+            REGISTER,
+            "랭킹 등록" if app.saved_rank is None else "랭킹 보기",
+            app.pointer,
+            False,
+            "R",
+        )
         button(s, AGAIN, "한 판 더", app.pointer, True, "Enter")
         button(s, BACK, "처음으로", app.pointer, False, "Esc")
